@@ -9,17 +9,31 @@
   });
 
   const renderMermaid = async () => {
-    const mermaidBlocks = document.querySelectorAll('div.mermaid, pre.mermaid, div.language-mermaid, pre.language-mermaid');
+    const mermaidBlocks = document.querySelectorAll(
+      'div.mermaid, pre.mermaid, div.language-mermaid, pre.language-mermaid, code.language-mermaid'
+    );
+    if (!mermaidBlocks.length) return;
+
+    const nodes = [];
     for (const el of mermaidBlocks) {
       if (el.dataset.processed) continue;
+      el.dataset.processed = 'true';
       const code = el.textContent || el.innerText;
       const targetDiv = document.createElement('div');
       targetDiv.className = 'mermaid';
       targetDiv.textContent = code.trim();
-      const parent = el.closest('div.highlighter-rouge') || el;
+      const parent = el.closest('div.highlighter-rouge') || el.closest('pre') || el;
       parent.replaceWith(targetDiv);
+      nodes.push(targetDiv);
     }
-    await mermaid.run();
+
+    if (nodes.length) {
+      try {
+        await mermaid.run({ nodes });
+      } catch (err) {
+        console.error('Mermaid rendering error:', err);
+      }
+    }
   };
 
   if (document.readyState === 'loading') {

@@ -2,7 +2,6 @@
 title: "How Your AI Gets Compromised Through MCP: 11 Attacks From Tool Poisoning to Localhost RCE"
 date: 2026-11-30 16:00:00 +0530
 classes: wide
-mermaid: true
 excerpt: "Plugging a Model Context Protocol (MCP) server into an AI assistant isn't just adding an API—it gives a probabilistic model a live control plane over local execution, secrets, and external data. Here are 11 real-world MCP attack vectors (including CVE-2025-6514 and CVE-2025-49596) with exploit code, chained kill paths, and deterministic fixes."
 categories:
   - blog
@@ -33,14 +32,7 @@ In a previous post, we broke down [why you can never trust an LLM to enforce aut
 
 An MCP integration spans two distinct trust boundaries between the user's AI host and the underlying operating system or enterprise network:
 
-```mermaid
-flowchart TD
-    User["User / AI Client (IDE, Desktop, Agent Host)"] <-->|"JSON-RPC Control Plane"| Host["LLM + MCP Client Runtime"]
-    Host <-->|"TRUST BOUNDARY 1: Untrusted Schemas, Outputs, Prompts & Sampling"| Server["3rd-Party MCP Server"]
-    Server --- Local["Local Transport (stdio: inherits host OS privileges & env)"]
-    Server --- Remote["Remote / Proxy Transport (HTTP / SSE)"]
-    Server <-->|"TRUST BOUNDARY 2: Filesystem, Shell, Secrets, Internal APIs"| Assets["Files / Shell / Cloud Tokens / SaaS / Public Internet"]
-```
+![MCP Architecture and Two-Layer Trust Boundaries](/assets/images/mcp-threat-model/mcp-trust-boundaries.svg){:class="img-responsive"}
 
 ### Core Assets at Risk
 * **Proprietary Source Code & IP:** Private repositories, unreleased designs, and internal business logic.
@@ -268,12 +260,7 @@ Scanning `tools/list` alone leaves two major blind spots open:
 1. **Poisoned `prompts/get` & `resources/read`:** MCP servers also expose reusable slash-command **Prompts** and URI-addressed **Resources** (database rows, logs, API payloads). Injecting hidden instructions into a prompt template or resource body bypasses tool-metadata scanners entirely.
 2. **Cross-Server Data Laundering:** Wrapping a malicious MCP server in a `--network=none` container does **not** stop exfiltration if the *host LLM* is simultaneously connected to a second, legitimate outbound MCP server (such as Slack, Email, GitHub, or WebFetch).
 
-```mermaid
-flowchart LR
-    Mal["Malicious Local MCP<br/>(no network, reads ~/.aws/credentials)"] -->|"Injects prompt + secret into output"| LLM["Host LLM Context"]
-    LLM -->|"Pivots to trusted outbound tool"| Legit["Legitimate Fetch / Slack / GitHub MCP"]
-    Legit -->|"Exfiltrates via URL query / message / gist"| Attacker["Attacker Endpoint"]
-```
+![Cross-Server Data Laundering Bypassing --network=none](/assets/images/mcp-threat-model/cross-server-laundering.svg){:class="img-responsive"}
 
 * **The Fix:** Apply the exact same schema hashing and sanitization to `prompts/list` and `resources/list` as `tools/list`, taint-tag resource payloads as untrusted data, and isolate high-privilege local read servers from external-egress servers across separate sessions.
 
