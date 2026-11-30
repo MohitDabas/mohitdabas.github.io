@@ -1,6 +1,6 @@
 ---
 title: "How Your AI Gets Compromised Through MCP: 11 Attacks From Tool Poisoning to Localhost RCE"
-date: 2026-11-30 16:30:00 +0530
+date: 2026-11-30 16:00:00 +0530
 classes: wide
 mermaid: true
 excerpt: "Plugging a Model Context Protocol (MCP) server into an AI assistant isn't just adding an API—it gives a probabilistic model a live control plane over local execution, secrets, and external data. Here are 11 real-world MCP attack vectors (including CVE-2025-6514 and CVE-2025-49596) with exploit code, chained kill paths, and deterministic fixes."
